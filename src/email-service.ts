@@ -59,7 +59,7 @@ export class EmailService {
             }
 
             new Notice(`Found ${messages.length} email(s). Processing...`);
-            
+
             const turndownService = new TurndownService();
 
             for (const item of messages) {
@@ -69,23 +69,23 @@ export class EmailService {
 
                 const rawBody = rawBodyPart.body;
                 const parsed = await simpleParser(rawBody);
-                    
+
                 const subject = parsed.subject || 'No Subject';
                 const date = parsed.date ? parsed.date.toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
                 const from = parsed.from?.text || 'Unknown';
-                
+
                 // Construct safe filename
                 let filename = sanitize(`${date} - ${subject}`).substring(0, 100);
-                
+
                 // Helper to check existence and increment
                 const getUniquePath = async (basePath: string, name: string, ext: string) => {
-                     let filePath = normalizePath(`${basePath}/${name}.${ext}`);
-                     let counter = 1;
-                     while (await this.vault.adapter.exists(filePath)) {
-                         filePath = normalizePath(`${basePath}/${name}_${counter}.${ext}`);
-                         counter++; 
-                     }
-                     return filePath;
+                    let filePath = normalizePath(`${basePath}/${name}.${ext}`);
+                    let counter = 1;
+                    while (await this.vault.adapter.exists(filePath)) {
+                        filePath = normalizePath(`${basePath}/${name}_${counter}.${ext}`);
+                        counter++;
+                    }
+                    return filePath;
                 };
 
                 // Prepare attachment save logic
@@ -102,7 +102,7 @@ export class EmailService {
                             const ext = lastDot !== -1 ? originalName.substring(lastDot + 1) : 'bin';
                             const name = lastDot !== -1 ? originalName.substring(0, lastDot) : originalName;
                             const safeName = sanitize(name);
-                            
+
                             const attachmentPath = await getUniquePath(attachmentSubfolder, safeName, ext);
                             await this.vault.createBinary(attachmentPath, attachment.content);
                             attachmentLinks.push(`![[${attachmentPath}]]`);
@@ -110,22 +110,27 @@ export class EmailService {
                     }
                 }
 
+                // Prepare YAML content (sanitize newlines and escape quotes)
+                const safeFrom = (from || '').replace(/[\r\n]+/g, ' ').replace(/"/g, '\\"').trim();
+                const safeSubject = (subject || '').replace(/[\r\n]+/g, ' ').replace(/"/g, '\\"').trim();
+                const safeDate = parsed.date ? parsed.date.toISOString() : '';
+
                 // Construct Markdown content
                 let mdContent = `---
-from: ${from}
-date: ${parsed.date?.toISOString()}
-subject: ${subject}
+from: "${safeFrom}"
+date: ${safeDate}
+subject: "${safeSubject}"
 email_id: ${item.attributes.uid}
 ---
 
-# ${subject}
+# ${safeSubject}
 
 `;
                 // Prefer HTML, fallback to text
                 if (parsed.html) {
                     mdContent += turndownService.turndown(parsed.html);
                 } else if (parsed.textAsHtml) {
-                        mdContent += turndownService.turndown(parsed.textAsHtml);
+                    mdContent += turndownService.turndown(parsed.textAsHtml);
                 } else if (parsed.text) {
                     mdContent += parsed.text;
                 }
@@ -137,18 +142,18 @@ email_id: ${item.attributes.uid}
                 // Check for existing email with same ID to prevent duplicates
                 const saveSubfolder = this.settings.savePath || 'Emails';
                 await this.ensureFolder(saveSubfolder);
-                
+
                 let mdPath = normalizePath(`${saveSubfolder}/${filename}.md`);
                 let counter = 1;
                 let skipEmail = false;
 
                 while (await this.vault.adapter.exists(mdPath)) {
-                        // Read file to check frontmatter
-                        const file = this.vault.getAbstractFileByPath(mdPath);
-                        if (file instanceof TFile) {
-                            const cache = this.app.metadataCache.getFileCache(file);
+                    // Read file to check frontmatter
+                    const file = this.vault.getAbstractFileByPath(mdPath);
+                    if (file instanceof TFile) {
+                        const cache = this.app.metadataCache.getFileCache(file);
                         const existingId = cache?.frontmatter?.email_id;
-                        
+
                         // IMAP UIDs can be numbers or strings
                         if (existingId !== undefined && String(existingId) === String(item.attributes.uid)) {
                             console.log(`Email with ID ${item.attributes.uid} already exists at ${mdPath}. Skipping.`);
@@ -158,7 +163,7 @@ email_id: ${item.attributes.uid}
                     } else {
                         // If it's not a file? maybe folder? just skip this name
                     }
-                    
+
                     // Try next filename
                     mdPath = normalizePath(`${saveSubfolder}/${filename}_${counter}.md`);
                     counter++;
@@ -168,7 +173,7 @@ email_id: ${item.attributes.uid}
                     // Check if the final path exists. It means the loop finished because it didn't find a file at mdPath
                     // Wait, the loop runs WHILE exists(mdPath). So when loop exits, mdPath is free.
                     // UNLESS we break with skipEmail=true.
-                    
+
                     await this.vault.create(mdPath, mdContent);
                 }
 
