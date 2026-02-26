@@ -1,90 +1,99 @@
-# Obsidian Sample Plugin
+# Obsidian Receive Email Plugin
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+[English](#english) | [中文](#中文)
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## English
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and output 'click' to the console.
-- Registers a global interval which logs 'setInterval' to the console.
+A plugin for Obsidian that fetches emails from an IMAP server and saves them as Markdown notes.
 
-## First time developing plugins?
+### Features
 
-Quick starting guide for new plugin devs:
+- 📧 **IMAP Support**: Connect to any IMAP-compatible email provider (Gmail, Outlook, etc.).
+- 📝 **Email to Markdown**: Converts email HTML content into clean Markdown format.
+- 📎 **Attachment Handling**: Automatically downloads attachments to a specified folder and links them in the note.
+- 🔄 **Incremental Fetch**: Option to fetch only unseen emails and mark them as seen after saving.
+- 🛡️ **Self-Signed Cert Support**: Option to allow insecure SSL connections (useful for internal servers with self-signed certificates).
+- ⚙️ **Customizable**: Configure save paths, mailbox folder, and more.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `main.ts` to `main.js`.
-- Make changes to `main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+### Installation
 
-## Releasing new releases
+1. Download the `main.js`, `manifest.json`, and `styles.css` files from the latest release.
+2. Create a folder named `obsidian-receive-email` in your vault's `.obsidian/plugins/` directory.
+3. Place the downloaded files into that folder.
+4. Reload Obsidian and enable the plugin in **Settings > Community plugins**.
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+### Configuration
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+Go to **Settings > Receive Email** to configure:
 
-## Adding your plugin to the community plugin list
+- **Email Host**: Your IMAP server address (e.g., `imap.gmail.com`).
+- **Email Port**: IMAP port (default `993` for SSL).
+- **Email User**: Your full email address.
+- **Email Password**: Your email password.
+  - *Note for Gmail users*: You typically need to generate an **App Password** instead of using your account password.
+- **Enable TLS (SSL)**: Whether to connect securely (default: On).
+- **Allow Insecure SSL (Self-signed)**: Enable this if you encounter certificate errors (e.g., `ERR_TLS_CERT_ALTNAME_INVALID`). Use with caution.
+- **Mailbox Name**: The folder to fetch emails from (default: `INBOX`).
+- **Save Path**: The folder in your vault where email notes will be saved.
+- **Attachment Path**: The folder where attachments will be saved.
+- **Download Attachments**: Toggle attachment downloading on/off.
+- **Fetch Unseen Only**: If enabled, only fetches unread emails and marks them as read after saving.
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+### Usage
 
-## How to use
+1. **Ribbon Icon**: Click the mail icon in the left ribbon to start fetching emails.
+2. **Command Palette**: Open the Command Palette (`Ctrl/Cmd + P`) and search for `Receive Email: Fetch new emails`.
 
-- Clone this repo.
-- Make sure your NodeJS is at least v16 (`node --version`).
+---
+
+## 中文
+
+Obsidian Receive Email 是一个可以从 IMAP 服务器接收邮件并将其保存为 Markdown 笔记的插件。
+
+### 功能特点
+
+- 📧 **IMAP 支持**：支持连接任何兼容 IMAP 协议的邮箱（如 Gmail, Outlook, QQ邮箱, 163邮箱或高校/企业邮箱）。
+- 📝 **邮件转 Markdown**：自动将邮件的 HTML 正文转换为清晰的 Markdown 格式。
+- 📎 **附件处理**：自动下载邮件附件到指定文件夹，并在笔记末尾生成引用链接。
+- 🔄 **增量获取**：支持仅获取未读邮件，并在保存后自动标记为已读，避免重复收取。
+- 🛡️ **自签名证书支持**：支持允许不安全的 SSL 连接（解决部分内部服务器证书报错问题）。
+- ⚙️ **高度可配**：自定义保存路径、收件箱文件夹名称等。
+
+### 安装方法
+
+1. 从 Release 页面下载 `main.js`, `manifest.json`, `styles.css` 文件。
+2. 在你的库的 `.obsidian/plugins/` 目录下创建一个名为 `obsidian-receive-email` 的文件夹。
+3. 将下载的文件放入该文件夹中。
+4. 重启 Obsidian，并在 **设置 > 第三方插件** 中启用该插件。
+
+### 配置说明
+
+进入 **设置 > Receive Email** 进行配置：
+
+- **Email Host**: IMAP 服务器地址（例如 `imap.gmail.com` 或 `imap.stu.xjtu.edu.cn`）。
+- **Email Port**: IMAP 端口（默认 `993`，通常用于 SSL连接）。
+- **Email User**: 您的完整邮箱地址。
+- **Email Password**: 您的邮箱密码。
+  - *Gmail/QQ邮箱等用户注意*：通常需要使用**应用专用密码 (App Password)** 或**授权码**，而不是登录密码。
+- **Enable TLS (SSL)**: 是否启用安全连接（默认开启）。
+- **Allow Insecure SSL (Self-signed)**: 如果遇到证书错误（如 `ERR_TLS_CERT_ALTNAME_INVALID`），请开启此选项。请注意安全风险。
+- **Mailbox Name**: 要拉取邮件的文件夹名称（默认为 `INBOX`）。
+- **Save Path**: 邮件笔记保存的路径。
+- **Attachment Path**: 附件保存的路径。
+- **Download Attachments**: 是否下载附件。
+- **Fetch Unseen Only**: 如果启用，仅拉取未读邮件，并在下载后将其标记为已读。
+
+### 使用方法
+
+1. **侧边栏图标**：点击左侧边栏的“邮件”图标即可开始拉取。
+2. **命令面板**：打开命令面板 (`Ctrl/Cmd + P`)，搜索 `Receive Email: Fetch new emails`。
+
+## Security Note / 安全提示
+
+This plugin stores your email password in the `data.json` file inside the plugin folder in plain text. Please be aware of this if you sync your vault or share it with others.
+
+本插件会将您的邮箱密码以明文形式存储在插件文件夹下的 `data.json` 文件中。如果您同步您的库或与他人分享，请务必注意此风险。建议尽可能使用应用专用密码或授权码，并在不需要时撤销授权。
 - `npm i` or `yarn` to install dependencies.
 - `npm run dev` to start compilation in watch mode.
 
-## Manually installing the plugin
 
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code. 
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-    "fundingUrl": "https://buymeacoffee.com"
-}
-```
-
-If you have multiple URLs, you can also do:
-
-```json
-{
-    "fundingUrl": {
-        "Buy Me a Coffee": "https://buymeacoffee.com",
-        "GitHub Sponsor": "https://github.com/sponsors",
-        "Patreon": "https://www.patreon.com/"
-    }
-}
-```
-
-## API Documentation
-
-See https://docs.obsidian.md
