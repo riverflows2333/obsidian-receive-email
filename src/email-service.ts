@@ -88,6 +88,40 @@ export class EmailService {
                     return filePath;
                 };
 
+                // Check for existing email with same ID to prevent duplicates BEFORE downloading attachments
+                const saveSubfolder = this.settings.savePath || 'Emails';
+                await this.ensureFolder(saveSubfolder);
+
+                let mdPath = normalizePath(`${saveSubfolder}/${filename}.md`);
+                let counter = 1;
+                let skipEmail = false;
+
+                while (await this.vault.adapter.exists(mdPath)) {
+                    // Read file to check frontmatter
+                    const file = this.vault.getAbstractFileByPath(mdPath);
+                    if (file instanceof TFile) {
+                        const cache = this.app.metadataCache.getFileCache(file);
+                        const existingId = cache?.frontmatter?.email_id;
+
+                        // IMAP UIDs can be numbers or strings
+                        if (existingId !== undefined && String(existingId) === String(item.attributes.uid)) {
+                            console.log(`Email with ID ${item.attributes.uid} already exists at ${mdPath}. Skipping.`);
+                            skipEmail = true;
+                            break;
+                        }
+                    } else {
+                        // If it's not a file? maybe folder? just skip this name
+                    }
+
+                    // Try next filename
+                    mdPath = normalizePath(`${saveSubfolder}/${filename}_${counter}.md`);
+                    counter++;
+                }
+
+                if (skipEmail) {
+                    continue;
+                }
+
                 // Prepare attachment save logic
                 const attachmentLinks: string[] = [];
                 if (this.settings.downloadAttachments && parsed.attachments && parsed.attachments.length > 0) {
@@ -139,44 +173,8 @@ email_id: ${item.attributes.uid}
                     mdContent += '\n\n## Attachments\n\n' + attachmentLinks.join('\n');
                 }
 
-                // Check for existing email with same ID to prevent duplicates
-                const saveSubfolder = this.settings.savePath || 'Emails';
-                await this.ensureFolder(saveSubfolder);
-
-                let mdPath = normalizePath(`${saveSubfolder}/${filename}.md`);
-                let counter = 1;
-                let skipEmail = false;
-
-                while (await this.vault.adapter.exists(mdPath)) {
-                    // Read file to check frontmatter
-                    const file = this.vault.getAbstractFileByPath(mdPath);
-                    if (file instanceof TFile) {
-                        const cache = this.app.metadataCache.getFileCache(file);
-                        const existingId = cache?.frontmatter?.email_id;
-
-                        // IMAP UIDs can be numbers or strings
-                        if (existingId !== undefined && String(existingId) === String(item.attributes.uid)) {
-                            console.log(`Email with ID ${item.attributes.uid} already exists at ${mdPath}. Skipping.`);
-                            skipEmail = true;
-                            break;
-                        }
-                    } else {
-                        // If it's not a file? maybe folder? just skip this name
-                    }
-
-                    // Try next filename
-                    mdPath = normalizePath(`${saveSubfolder}/${filename}_${counter}.md`);
-                    counter++;
-                }
-
-                if (!skipEmail) {
-                    // Check if the final path exists. It means the loop finished because it didn't find a file at mdPath
-                    // Wait, the loop runs WHILE exists(mdPath). So when loop exits, mdPath is free.
-                    // UNLESS we break with skipEmail=true.
-
-                    await this.vault.create(mdPath, mdContent);
-                }
-
+                await this.vault.create(mdPath, mdContent);
+                
                 // Mark as seen if configured
                 if (this.settings.fetchUnseenOnly) {
                     try {
