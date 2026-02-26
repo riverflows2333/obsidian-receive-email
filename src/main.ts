@@ -8,7 +8,7 @@ export default class ReceiveEmailPlugin extends Plugin {
 
 	async onload() {
 		await this.loadSettings();
-		this.emailService = new EmailService(this.app.vault, this.settings);
+		this.emailService = new EmailService(this.app, this.app.vault, this.settings);
 
 		// Add Ribbon Icon
 		this.addRibbonIcon('mail', 'Fetch Emails', async (evt: MouseEvent) => {
