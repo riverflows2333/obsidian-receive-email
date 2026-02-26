@@ -11,12 +11,23 @@ if you want to view the source, please visit the github repository of this plugi
 
 const prod = (process.argv[2] === "production");
 
+const removeNodePrefixPlugin = {
+	name: 'remove-node-prefix',
+	setup(build) {
+		build.onResolve({ filter: /^node:/ }, args => {
+			const path = args.path.slice(5);
+			return { path, external: true };
+		});
+	},
+};
+
 const context = await esbuild.context({
 	banner: {
 		js: banner,
 	},
 	entryPoints: ["src/main.ts"],
 	bundle: true,
+	plugins: [removeNodePrefixPlugin],
 	external: [
 		"obsidian",
 		"electron",
@@ -31,7 +42,9 @@ const context = await esbuild.context({
 		"@lezer/common",
 		"@lezer/highlight",
 		"@lezer/lr",
-		...builtinModules],
+		...builtinModules,
+	],
+	platform: "node",
 	format: "cjs",
 	target: "es2018",
 	logLevel: "info",
